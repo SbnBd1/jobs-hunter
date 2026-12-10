@@ -199,19 +199,19 @@
 
         <label>সরাসরি জব পোর্টালে ওপেন করুন (94120 + 10km)</label>
         <div class="search-grid">
-          <a href="#" onclick="openJobSite('francetravail')" class="platform-btn">
+          <a href="#" onclick="return openJobSite('francetravail')" class="platform-btn">
             France Travail
             <span>Pôle Emploi • 10km</span>
           </a>
-          <a href="#" onclick="openJobSite('indeed')" class="platform-btn">
+          <a href="#" onclick="return openJobSite('indeed')" class="platform-btn">
             Indeed France
             <span>Fontenay + 10km</span>
           </a>
-          <a href="#" onclick="openJobSite('hellowork')" class="platform-btn">
+          <a href="#" onclick="return openJobSite('hellowork')" class="platform-btn">
             HelloWork
             <span>94120 • 10km</span>
           </a>
-          <a href="#" onclick="openJobSite('leboncoin')" class="platform-btn">
+          <a href="#" onclick="return openJobSite('leboncoin')" class="platform-btn">
             Leboncoin Emploi
             <span>স্থানীয় অফার</span>
           </a>
@@ -407,7 +407,10 @@
         url = `https://www.leboncoin.fr/recherche?category=71&text=${role}&locations=Fontenay-sous-Bois_94120__48.8517_2.4764_10000`;
       }
 
-      window.open(url, '_blank');
+      if (!url) return false;
+      // Navigate in the current page: more reliable inside an iPhone Home Screen PWA.
+      window.location.href = url;
+      return false;
     }
 
     // Generate French Cover Letter
