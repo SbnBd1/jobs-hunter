@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Shab Job Hunter">
+  <title>Shab AI Job Hunter</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 85px; -webkit-tap-highlight-color: transparent; }
+    
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: white;
+      padding: 48px 20px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    header h1 { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+
+    /* Container */
+    .container { padding: 16px; max-width: 600px; margin: 0 auto; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 { font-size: 16px; margin-bottom: 12px; color: var(--text); display: flex; align-items: center; justify-content: space-between; }
+
+    /* Inputs & Buttons */
+    label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: #f8fafc;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); background: #fff; }
+    
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 12px;
+      text-decoration: none;
+      transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-sm { padding: 8px 12px; font-size: 13px; width: auto; margin-top: 0; }
+
+    /* Grid for Search Links */
+    .search-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .platform-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      color: #1e40af;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      text-align: center;
+    }
+    .platform-btn span { font-size: 11px; font-weight: 400; color: #3b82f6; margin-top: 4px; }
+
+    /* Contract Toggle */
+    .toggle-group { display: flex; gap: 8px; margin-bottom: 8px; }
+    .toggle-btn {
+      flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #f1f5f9; font-weight: 600; font-size: 13px; cursor: pointer; text-align: center;
+    }
+    .toggle-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    /* Tracker Items */
+    .job-item {
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+    }
+    .job-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .job-header { display: flex; justify-content: space-between; align-items: flex-start; }
+    .job-title { font-weight: 700; font-size: 15px; }
+    .job-company { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    }
+    .badge-applied { background: #e0f2fe; color: #0369a1; }
+    .badge-interview { background: #fef3c7; color: #b45309; }
+    .badge-offer { background: #dcfce7; color: #15803d; }
+    .badge-rejected { background: #fee2e2; color: #b91c1c; }
+    .job-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+
+    /* Bottom Navigation */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0 22px;
+      z-index: 100;
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    nav button.active { color: var(--primary); }
+    nav button svg { width: 22px; height: 22px; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: white; padding: 10px 18px; border-radius: 20px;
+      font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 200;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🎯 Shab AI Job Hunter</h1>
+    <p>Fontenay-sous-Bois (94120) • Rayon 10 km</p>
+  </header>
+
+  <div class="container">
+    
+    <!-- TAB 1: JOB SEARCH -->
+    <div id="tab-search" class="tab-content active">
+      <div class="card">
+        <h2>🔍 অফার খুঁজুন (১০ কিমির মধ্যে)</h2>
+        
+        <label>পদের নাম (Poste recherché)</label>
+        <input type="text" id="search-role" value="Manager restauration" placeholder="যেমন: Manager, Cuisinier, Équipier, Vendeur...">
+
+        <label>চুক্তির ধরন (Type de contrat)</label>
+        <div class="toggle-group" id="contract-group">
+          <div class="toggle-btn active" data-val="ALL" onclick="selectContract(this)">সব (CDI & CDD)</div>
+          <div class="toggle-btn" data-val="CDI" onclick="selectContract(this)">শুধু CDI</div>
+          <div class="toggle-btn" data-val="CDD" onclick="selectContract(this)">শুধু CDD</div>
+        </div>
+
+        <label>সরাসরি জব পোর্টালে ওপেন করুন (94120 + 10km)</label>
+        <div class="search-grid">
+          <a href="#" onclick="openJobSite('francetravail')" class="platform-btn">
+            France Travail
+            <span>Pôle Emploi • 10km</span>
+          </a>
+          <a href="#" onclick="openJobSite('indeed')" class="platform-btn">
+            Indeed France
+            <span>Fontenay + 10km</span>
+          </a>
+          <a href="#" onclick="openJobSite('hellowork')" class="platform-btn">
+            HelloWork
+            <span>94120 • 10km</span>
+          </a>
+          <a href="#" onclick="openJobSite('leboncoin')" class="platform-btn">
+            Leboncoin Emploi
+            <span>স্থানীয় অফার</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚡ দ্রুত সার্চ সাজেশন</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="setRole('Manager restauration rapide')">Manager Restauration</button>
+          <button class="btn btn-outline btn-sm" onclick="setRole('Équipier polyvalent')">Équipier Polyvalent</button>
+          <button class="btn btn-outline btn-sm" onclick="setRole('Employé libre service')">Employé Libre-Service</button>
+          <button class="btn btn-outline btn-sm" onclick="setRole('Vendeur conseil')">Vendeur / Accueil</button>
+          <button class="btn btn-outline btn-sm" onclick="setRole('Cuisinier')">Cuisinier</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: COVER LETTER GENERATOR -->
+    <div id="tab-letter" class="tab-content">
+      <div class="card">
+        <h2>✍️ French Cover Letter তৈরি করুন</h2>
+        <label>কোম্পানির নাম (Entreprise)</label>
+        <input type="text" id="cl-company" placeholder="যেমন: Carrefour, McDonald's, Monoprix...">
+        
+        <label>পদের নাম (Poste)</label>
+        <input type="text" id="cl-role" placeholder="যেমন: Manager d'équipe / Équipier polyvalent">
+
+        <label>চুক্তির ধরন</label>
+        <select id="cl-contract">
+          <option value="CDI">CDI (Contrat à Durée Indéterminée)</option>
+          <option value="CDD">CDD (Contrat à Durée Déterminée)</option>
+        </select>
+
+        <button class="btn btn-primary" onclick="generateCoverLetter()">✨ Lettre de Motivation তৈরি করুন</button>
+      </div>
+
+      <div class="card" id="cl-result-card" style="display:none;">
+        <h2>📄 আপনার ফ্রেঞ্চ কভার লেটার</h2>
+        <textarea id="cl-output" rows="13"></textarea>
+        <button class="btn btn-success" onclick="copyCoverLetter()">📋 কপি করুন (Copy)</button>
+        <button class="btn btn-outline" onclick="saveFromLetterToTracker()">➕ আবেদন ট্র্যাকারে যোগ করুন</button>
+      </div>
+    </div>
+
+    <!-- TAB 3: APPLICATION TRACKER -->
+    <div id="tab-tracker" class="tab-content">
+      <div class="card">
+        <h2>➕ নতুন আবেদন যোগ করুন</h2>
+        <input type="text" id="tr-company" placeholder="কোম্পানির নাম (যেমন: Auchan Val de Fontenay)">
+        <input type="text" id="tr-role" placeholder="পদের নাম (যেমন: Manager)" style="margin-top:8px;">
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <select id="tr-contract">
+            <option value="CDI">CDI</option>
+            <option value="CDD">CDD</option>
+          </select>
+          <select id="tr-status">
+            <option value="applied">আবেদন করা হয়েছে (Envoyé)</option>
+            <option value="interview">ইন্টারভিউ (Entretien)</option>
+            <option value="offer">অফার পেয়েছি (Offre)</option>
+            <option value="rejected">বাতিল (Refusé)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="addJob()">সেভ করুন</button>
+      </div>
+
+      <div class="card">
+        <h2>📊 আমার আবেদন তালিকা (<span id="job-count">0</span>)</h2>
+        <div id="job-list"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SAVED CV -->
+    <div id="tab-cv" class="tab-content">
+      <div class="card">
+        <h2>👤 আমার প্রোফাইল ও CV তথ্য</h2>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">এই তথ্যগুলো কভার লেটার তৈরিতে স্বয়ংক্রিয়ভাবে ব্যবহৃত হবে।</p>
+        
+        <label>পূর্ণ নাম (Nom Complet)</label>
+        <input type="text" id="cv-name" value="Shab UDDIN">
+
+        <label>ঠিকানা ও ফোন (Ville & Téléphone)</label>
+        <input type="text" id="cv-contact" value="Fontenay-sous-Bois (94120) | Tél: 06 XX XX XX XX">
+
+        <label>মূল অভিজ্ঞতা ও যোগ্যতা (Expériences & Compétences)</label>
+        <textarea id="cv-summary" rows="8">• 5 ans d'expérience en tant que Manager en restauration rapide (Burger King, Fontenay-sous-Bois) : gestion d'équipe, plannings, commandes, stocks et normes HACCP.
+• Expérience en cuisine (Bistro Burger, Paris 1er) et en vente/caisse (Franprix, Fontenay-sous-Bois).
+• Diplômé d'un CAP sur l'Accueil (80/100) et certifié Formation HACCP.
+• Langues : Français (courant), Anglais (intermédiaire), Bengali (maternel).</textarea>
+
+        <button class="btn btn-primary" onclick="saveCV()">💾 CV তথ্য সেভ করুন</button>
+        <button class="btn btn-outline" onclick="copyFullCV()">📋 সম্পূর্ণ CV কপি করুন</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav>
+    <button class="active" onclick="switchTab('search', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
+      চাকরি খুঁজুন
+    </button>
+    <button onclick="switchTab('letter', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+      Cover Letter
+    </button>
+    <button onclick="switchTab('tracker', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+      ট্র্যাকার
+    </button>
+    <button onclick="switchTab('cv', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+      আমার CV
+    </button>
+  </nav>
+
+  <div id="toast">সেভ হয়েছে!</div>
+
+  <script>
+    let selectedContract = 'ALL';
+    let jobs = JSON.parse(localStorage.getItem('shab_jobs') || '[]');
+
+    // Initialize CV data from LocalStorage
+    window.onload = function() {
+      if(localStorage.getItem('shab_cv_name')) {
+        document.getElementById('cv-name').value = localStorage.getItem('shab_cv_name');
+        document.getElementById('cv-contact').value = localStorage.getItem('shab_cv_contact');
+        document.getElementById('cv-summary').value = localStorage.getItem('shab_cv_summary');
+      }
+      renderJobs();
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function selectContract(el) {
+      document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      selectedContract = el.getAttribute('data-val');
+    }
+
+    function setRole(role) {
+      document.getElementById('search-role').value = role;
+      showToast('পদ সেট হয়েছে: ' + role);
+    }
+
+    // Open Job Portals with Fontenay-sous-Bois (94120) + 10km radius
+    function openJobSite(site) {
+      const role = encodeURIComponent(document.getElementById('search-role').value.trim() || 'Manager');
+      let url = '';
+
+      if (site === 'francetravail') {
+        url = `https://candidat.francetravail.fr/offres/recherche?lieux=94033&motsCles=${role}&rayon=10`;
+        if (selectedContract === 'CDI') url += '&typeContrat=CDI';
+        if (selectedContract === 'CDD') url += '&typeContrat=CDD';
+      } 
+      else if (site === 'indeed') {
+        url = `https://fr.indeed.com/jobs?q=${role}&l=Fontenay-sous-Bois+(94)&radius=10`;
+        if (selectedContract === 'CDI') url += '&jt=permanent';
+        if (selectedContract === 'CDD') url += '&jt=contract';
+      } 
+      else if (site === 'hellowork') {
+        url = `https://www.hellowork.com/fr-fr/emploi/recherche.html?k=${role}&l=Fontenay-sous-Bois+94120&ray=10`;
+        if (selectedContract === 'CDI') url += '&c=CDI';
+        if (selectedContract === 'CDD') url += '&c=CDD';
+      } 
+      else if (site === 'leboncoin') {
+        url = `https://www.leboncoin.fr/recherche?category=71&text=${role}&locations=Fontenay-sous-Bois_94120__48.8517_2.4764_10000`;
+      }
+
+      window.open(url, '_blank');
+    }
+
+    // Generate French Cover Letter
+    function generateCoverLetter() {
+      const company = document.getElementById('cl-company').value.trim() || '[Nom de l\'entreprise]';
+      const role = document.getElementById('cl-role').value.trim() || 'Manager / Équipier polyvalent';
+      const contract = document.getElementById('cl-contract').value;
+      const name = document.getElementById('cv-name').value;
+      const contact = document.getElementById('cv-contact').value;
+      const today = new Date().toLocaleDateString('fr-FR');
+
+      const letter = `${name}
+${contact}
+
+À l'attention du Responsable du Recrutement
+${company}
+
+Fontenay-sous-Bois, le ${today}
+
+Objet : Candidature au poste de ${role} (${contract})
+
+Madame, Monsieur,
+
+Actuellement à la recherche d'une nouvelle opportunité professionnelle à proximité de Fontenay-sous-Bois, je vous propose ma candidature pour le poste de ${role} en ${contract} au sein de votre établissement ${company}.
+
+Fort d'une solide expérience de cinq ans en tant que Manager en restauration rapide chez Burger King à Fontenay-sous-Bois, ainsi que d'expériences réussies en cuisine et en distribution (Bistro Burger, Franprix), j'ai développé une parfaite maîtrise de la gestion opérationnelle, de l'accueil client et du travail en équipe. 
+
+Titulaire d'un CAP sur l'Accueil et certifié aux normes d'hygiène HACCP, je veille rigoureusement à la qualité du service, au respect des procédures de sécurité et à la satisfaction de la clientèle. Dynamique, ponctuel et polyvalent, je sais m'adapter rapidement aux périodes de forte activité.
+
+Je serais ravi de pouvoir vous exposer mes motivations lors d'un entretien à votre convenance.
+
+Dans l'attente de votre retour, je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.
+
+${name}`;
+
+      document.getElementById('cl-output').value = letter;
+      document.getElementById('cl-result-card').style.display = 'block';
+      showToast('কভার লেটার তৈরি হয়েছে!');
+    }
+
+    function copyCoverLetter() {
+      const text = document.getElementById('cl-output').value;
+      navigator.clipboard.writeText(text);
+      showToast('কভার লেটার কপি হয়েছে!');
+    }
+
+    function saveFromLetterToTracker() {
+      const company = document.getElementById('cl-company').value.trim() || ' অজানা কোম্পানি';
+      const role = document.getElementById('cl-role').value.trim() || 'Manager';
+      const contract = document.getElementById('cl-contract').value;
+      
+      jobs.unshift({
+        id: Date.now(),
+        company,
+        role,
+        contract,
+        status: 'applied',
+        date: new Date().toLocaleDateString('fr-FR')
+      });
+      localStorage.setItem('shab_jobs', JSON.stringify(jobs));
+      renderJobs();
+      showToast('ট্র্যাকারে যোগ করা হয়েছে!');
+    }
+
+    // Tracker Functions
+    function addJob() {
+      const company = document.getElementById('tr-company').value.trim();
+      const role = document.getElementById('tr-role').value.trim();
+      const contract = document.getElementById('tr-contract').value;
+      const status = document.getElementById('tr-status').value;
+
+      if (!company || !role) {
+        showToast('কোম্পানি ও পদের নাম লিখুন');
+        return;
+      }
+
+      jobs.unshift({
+        id: Date.now(),
+        company,
+        role,
+        contract,
+        status,
+        date: new Date().toLocaleDateString('fr-FR')
+      });
+
+      localStorage.setItem('shab_jobs', JSON.stringify(jobs));
+      document.getElementById('tr-company').value = '';
+      document.getElementById('tr-role').value = '';
+      renderJobs();
+      showToast('আবেদন সেভ হয়েছে!');
+    }
+
+    function updateStatus(id, newStatus) {
+      jobs = jobs.map(j => j.id === id ? { ...j, status: newStatus } : j);
+      localStorage.setItem('shab_jobs', JSON.stringify(jobs));
+      renderJobs();
+      showToast('স্ট্যাটাস আপডেট হয়েছে');
+    }
+
+    function deleteJob(id) {
+      jobs = jobs.filter(j => j.id !== id);
+      localStorage.setItem('shab_jobs', JSON.stringify(jobs));
+      renderJobs();
+      showToast('মুছে ফেলা হয়েছে');
+    }
+
+    function renderJobs() {
+      const list = document.getElementById('job-list');
+      document.getElementById('job-count').innerText = jobs.length;
+
+      if (jobs.length === 0) {
+        list.innerHTML = '<p style="color:var(--muted); font-size:13px; text-align:center; padding:15px 0;">এখনো কোনো আবেদন যোগ করা হয়নি।</p>';
+        return;
+      }
+
+      const statusLabels = {
+        applied: { text: 'Envoyé', cls: 'badge-applied' },
+        interview: { text: 'Entretien', cls: 'badge-interview' },
+        offer: { text: 'Offre', cls: 'badge-offer' },
+        rejected: { text: 'Refusé', cls: 'badge-rejected' }
+      };
+
+      list.innerHTML = jobs.map(j => `
+        <div class="job-item">
+          <div class="job-header">
+            <div>
+              <div class="job-title">${j.role} <span style="font-weight:400; color:var(--primary);">(${j.contract})</span></div>
+              <div class="job-company">${j.company} • ${j.date}</div>
+            </div>
+            <span class="badge ${statusLabels[j.status].cls}">${statusLabels[j.status].text}</span>
+          </div>
+          <div class="job-actions">
+            <select onchange="updateStatus(${j.id}, this.value)" style="padding:6px; font-size:12px; width:auto;">
+              <option value="applied" ${j.status==='applied'?'selected':''}>Envoyé</option>
+              <option value="interview" ${j.status==='interview'?'selected':''}>Entretien</option>
+              <option value="offer" ${j.status==='offer'?'selected':''}>Offre</option>
+              <option value="rejected" ${j.status==='rejected'?'selected':''}>Refusé</option>
+            </select>
+            <button onclick="deleteJob(${j.id})" style="background:none; border:none; color:var(--danger); font-size:12px; margin-left:auto; cursor:pointer;">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // CV Storage Functions
+    function saveCV() {
+      localStorage.setItem('shab_cv_name', document.getElementById('cv-name').value);
+      localStorage.setItem('shab_cv_contact', document.getElementById('cv-contact').value);
+      localStorage.setItem('shab_cv_summary', document.getElementById('cv-summary').value);
+      showToast('আপনার CV তথ্য সেভ হয়েছে!');
+    }
+
+    function copyFullCV() {
+      const full = `${document.getElementById('cv-name').value}\n${document.getElementById('cv-contact').value}\n\n${document.getElementById('cv-summary').value}`;
+      navigator.clipboard.writeText(full);
+      showToast('সম্পূর্ণ CV কপি হয়েছে!');
+    }
+  </script>
+</body>
+</html>
