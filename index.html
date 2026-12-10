@@ -287,6 +287,18 @@
     <!-- TAB 4: SAVED CV -->
     <div id="tab-cv" class="tab-content">
       <div class="card">
+        <h2>📎 PDF CV আপলোড করুন</h2>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">আপনার CV-এর PDF ফাইল নির্বাচন করুন। ফাইলটি এই iPhone-এর ব্রাউজারেই সংরক্ষিত থাকবে; কোনো সার্ভারে পাঠানো হবে না।</p>
+        <label for="cv-pdf">CV ফাইল (PDF, সর্বোচ্চ 10 MB)</label>
+        <input type="file" id="cv-pdf" accept="application/pdf,.pdf" onchange="uploadCVPDF(this.files[0])">
+        <p id="cv-pdf-status" style="font-size:13px;color:var(--muted);margin-top:10px;">এখনো PDF CV আপলোড করা হয়নি।</p>
+        <div id="cv-pdf-actions" style="display:none;gap:8px;">
+          <button class="btn btn-success" onclick="openCVPDF()">📄 PDF খুলুন / দেখুন</button>
+          <button class="btn btn-outline" onclick="removeCVPDF()">🗑️ PDF মুছুন</button>
+        </div>
+      </div>
+
+      <div class="card">
         <h2>👤 আমার প্রোফাইল ও CV তথ্য</h2>
         <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">এই তথ্যগুলো কভার লেটার তৈরিতে স্বয়ংক্রিয়ভাবে ব্যবহৃত হবে।</p>
         
@@ -343,6 +355,7 @@
         document.getElementById('cv-summary').value = localStorage.getItem('shab_cv_summary');
       }
       renderJobs();
+      refreshCVPDFStatus();
     };
 
     function showToast(msg) {
@@ -537,6 +550,96 @@ ${name}`;
           </div>
         </div>
       `).join('');
+    }
+
+    // Save PDF CV locally in IndexedDB (not uploaded to any server)
+    const CV_DB_NAME = 'shab_job_hunter_files';
+    function openCVDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(CV_DB_NAME, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('files');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+    async function storeCVPDF(file) {
+      const db = await openCVDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('files', 'readwrite');
+        tx.objectStore('files').put({ blob: file, name: file.name, size: file.size, savedAt: new Date().toISOString() }, 'cv-pdf');
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+      });
+    }
+    async function readCVPDF() {
+      const db = await openCVDatabase();
+      return new Promise((resolve, reject) => {
+        const request = db.transaction('files', 'readonly').objectStore('files').get('cv-pdf');
+        request.onsuccess = () => { db.close(); resolve(request.result || null); };
+        request.onerror = () => { db.close(); reject(request.error); };
+      });
+    }
+    async function uploadCVPDF(file) {
+      if (!file) return;
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        showToast('শুধু PDF ফাইল আপলোড করুন');
+        document.getElementById('cv-pdf').value = '';
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('PDF ফাইল 10 MB-এর কম হতে হবে');
+        document.getElementById('cv-pdf').value = '';
+        return;
+      }
+      try {
+        await storeCVPDF(file);
+        await refreshCVPDFStatus();
+        showToast('PDF CV সংরক্ষণ হয়েছে!');
+      } catch (error) {
+        showToast('PDF সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
+      }
+    }
+    async function refreshCVPDFStatus() {
+      try {
+        const file = await readCVPDF();
+        const status = document.getElementById('cv-pdf-status');
+        const actions = document.getElementById('cv-pdf-actions');
+        if (file) {
+          status.textContent = 'সংরক্ষিত: ' + file.name + ' (' + (file.size / 1024 / 1024).toFixed(2) + ' MB)';
+          actions.style.display = 'flex';
+        } else {
+          status.textContent = 'এখনো PDF CV আপলোড করা হয়নি।';
+          actions.style.display = 'none';
+        }
+      } catch (error) {
+        document.getElementById('cv-pdf-status').textContent = 'এই ব্রাউজারে ফাইল সংরক্ষণ সুবিধা পাওয়া যাচ্ছে না।';
+      }
+    }
+    async function openCVPDF() {
+      const file = await readCVPDF();
+      if (!file) { showToast('কোনো PDF CV পাওয়া যায়নি'); return; }
+      const url = URL.createObjectURL(file.blob);
+      const opened = window.open(url, '_blank');
+      if (!opened) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = file.name;
+        link.click();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    async function removeCVPDF() {
+      const db = await openCVDatabase();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('files', 'readwrite');
+        tx.objectStore('files').delete('cv-pdf');
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      document.getElementById('cv-pdf').value = '';
+      await refreshCVPDFStatus();
+      showToast('PDF CV মুছে ফেলা হয়েছে');
     }
 
     // CV Storage Functions
